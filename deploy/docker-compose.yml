@@ -1,0 +1,81 @@
+# Reference deployment for fanfarr (ADR 0012).
+#
+#   docker compose up -d                                   # fanfarr only, SQLite
+#   docker compose --profile qbittorrent --profile prowlarr up -d
+#   docker compose --profile postgres up -d                # + set FANFARR_DATABASE_URL
+#
+# Hardlinks need the torrent download dir and the library on the SAME filesystem, so both
+# containers mount one host path at /data (TRaSH-guides layout):
+#   ${DATA_PATH}/torrents/music   ← qBittorrent saves here
+#   ${DATA_PATH}/media/music      ← fanfarr library root
+
+name: fanfarr
+
+x-common-env: &common-env
+  PUID: ${PUID:-1000}
+  PGID: ${PGID:-1000}
+  UMASK: ${UMASK:-002}
+  TZ: ${TZ:-Etc/UTC}
+
+services:
+  backend:
+    image: ghcr.io/${GHCR_OWNER:-OWNER}/fanfarr-backend:${FANFARR_BACKEND_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      FANFARR_DATABASE_URL: ${FANFARR_DATABASE_URL:-}
+    volumes:
+      - ${CONFIG_PATH:-./config}/fanfarr:/config
+      - ${DATA_PATH:-./data}:/data
+
+  frontend:
+    image: ghcr.io/${GHCR_OWNER:-OWNER}/fanfarr-frontend:${FANFARR_FRONTEND_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      FANFARR_API_UPSTREAM: http://backend:8686
+    ports:
+      - "${FANFARR_PORT:-8687}:8687"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  qbittorrent:
+    profiles: [qbittorrent]
+    image: lscr.io/linuxserver/qbittorrent:latest
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      WEBUI_PORT: 8080
+    volumes:
+      - ${CONFIG_PATH:-./config}/qbittorrent:/config
+      - ${DATA_PATH:-./data}:/data
+    ports:
+      - "8080:8080"
+      - "6881:6881"
+      - "6881:6881/udp"
+
+  prowlarr:
+    profiles: [prowlarr]
+    image: lscr.io/linuxserver/prowlarr:latest
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+    volumes:
+      - ${CONFIG_PATH:-./config}/prowlarr:/config
+    ports:
+      - "9696:9696"
+
+  postgres:
+    profiles: [postgres]
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fanfarr
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: fanfarr
+    volumes:
+      - ${CONFIG_PATH:-./config}/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fanfarr"]
+      interval: 10s
+      retries: 5

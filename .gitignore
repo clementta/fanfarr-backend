@@ -1,0 +1,8 @@
+/target/
+lcov.info
+junit.xml
+.env
+*.db
+*.db-shm
+*.db-wal
+.DS_Store

@@ -1,0 +1,53 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.0.0" # release version comes from FANFARR_VERSION at build time
+edition = "2024"
+rust-version = "1.96"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/OWNER/fanfarr-backend"
+publish = false
+
+[workspace.dependencies]
+# internal
+fanfarr-db = { path = "crates/db" }
+fanfarr-api = { path = "crates/api" }
+
+# external
+axum = "0.8"
+figment = { version = "0.10", features = ["env", "toml"] }
+http-body-util = "0.1"
+sea-query = { version = "1", default-features = false, features = ["backend-sqlite", "backend-postgres", "derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite", "postgres", "migrate", "macros", "tls-rustls"] }
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "net", "io-util", "time"] }
+tower = "0.5"
+tower-http = { version = "0.7", features = ["trace", "compression-full", "timeout"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+utoipa = "6"
+utoipa-axum = "0.3"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+must_use_candidate = "allow"
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"
+print_stdout = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

@@ -1,0 +1,122 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "fanfarr",
+    "description": "On-demand music acquisition and library manager.",
+    "license": {
+      "name": "GPL-3.0-or-later",
+      "identifier": "GPL-3.0-or-later"
+    },
+    "version": "v1"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Health check used by the container `HEALTHCHECK` and reverse proxies.",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/status": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Server version, API version and database backend.",
+        "operationId": "getSystemStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DatabaseBackend": {
+        "type": "string",
+        "description": "Database backend in use.",
+        "enum": [
+          "sqlite",
+          "postgres"
+        ]
+      },
+      "Health": {
+        "type": "object",
+        "description": "Liveness and dependency health.",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/HealthState"
+          }
+        }
+      },
+      "HealthState": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "unavailable"
+        ]
+      },
+      "SystemStatus": {
+        "type": "object",
+        "description": "Static information about the running server.",
+        "required": [
+          "version",
+          "api_version",
+          "database"
+        ],
+        "properties": {
+          "api_version": {
+            "type": "string",
+            "description": "HTTP API version, e.g. `v1`."
+          },
+          "database": {
+            "$ref": "#/components/schemas/DatabaseBackend"
+          },
+          "version": {
+            "type": "string",
+            "description": "Application version (semantic versioning)."
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "system",
+      "description": "Health and status"
+    }
+  ]
+}
