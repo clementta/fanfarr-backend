@@ -19,7 +19,7 @@ x-common-env: &common-env
 
 services:
   backend:
-    image: ghcr.io/${GHCR_OWNER:-OWNER}/fanfarr-backend:${FANFARR_BACKEND_TAG:-latest}
+    image: ghcr.io/${GHCR_OWNER:-clementta}/fanfarr-backend:${FANFARR_BACKEND_TAG:-latest}
     restart: unless-stopped
     environment:
       <<: *common-env
@@ -29,7 +29,7 @@ services:
       - ${DATA_PATH:-./data}:/data
 
   frontend:
-    image: ghcr.io/${GHCR_OWNER:-OWNER}/fanfarr-frontend:${FANFARR_FRONTEND_TAG:-latest}
+    image: ghcr.io/${GHCR_OWNER:-clementta}/fanfarr-frontend:${FANFARR_FRONTEND_TAG:-latest}
     restart: unless-stopped
     environment:
       FANFARR_API_UPSTREAM: http://backend:8686

@@ -6,7 +6,7 @@ track, request it, and fanfarr finds it (Torznab indexers, then YouTube), downlo
 library.
 
 This repository is the Rust backend (HTTP API + job engine). The web UI lives in
-[`fanfarr-frontend`](https://github.com/OWNER/fanfarr-frontend).
+[`fanfarr-frontend`](https://github.com/clementta/fanfarr-frontend).
 
 > Status: early development. Nothing user-facing works yet.
 

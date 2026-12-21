@@ -62,7 +62,7 @@ impl Default for Config {
             log_level: "info".to_owned(),
             musicbrainz_url: None,
             coverart_url: None,
-            musicbrainz_contact: "https://github.com/OWNER/fanfarr-backend".to_owned(),
+            musicbrainz_contact: "https://github.com/clementta/fanfarr-backend".to_owned(),
             auth_mode: fanfarr_api::AuthMode::Required,
             auth_header: "Remote-User".to_owned(),
             trusted_proxies: Vec::new(),

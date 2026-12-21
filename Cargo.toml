@@ -7,7 +7,7 @@ version = "0.0.0" # release version comes from FANFARR_VERSION at build time
 edition = "2024"
 rust-version = "1.96"
 license = "GPL-3.0-or-later"
-repository = "https://github.com/OWNER/fanfarr-backend"
+repository = "https://github.com/clementta/fanfarr-backend"
 publish = false
 
 [workspace.dependencies]
