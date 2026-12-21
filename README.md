@@ -32,6 +32,12 @@ Defaults → `$FANFARR_CONFIG_DIR/config.toml` → environment variables.
 | `FANFARR_DATABASE_URL` | SQLite in config dir | `sqlite://…` or `postgres://…` |
 | `FANFARR_LOG_FORMAT` | `auto` | `auto`, `json`, `pretty` |
 | `FANFARR_LOG_LEVEL` | `info` | `tracing` filter, e.g. `info,fanfarr_db=debug` |
+| `FANFARR_MUSICBRAINZ_URL` | public server | MusicBrainz mirror base URL |
+| `FANFARR_COVERART_URL` | `https://coverartarchive.org` | Cover Art Archive base URL |
+| `FANFARR_DOWNLOAD_DIR` | `/data/downloads` | yt-dlp download folder |
+| `FANFARR_YTDLP_PATH` | `yt-dlp` | yt-dlp binary (a self-updated copy in `bin/` wins) |
+| `FANFARR_YTDLP_UPDATE_URL` | GitHub release (Linux) | self-update source; empty disables |
+| `FANFARR_FPCALC_PATH` | `fpcalc` | Chromaprint, for AcoustID matching |
 
 ## Layout
 

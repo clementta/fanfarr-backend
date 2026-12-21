@@ -1,6 +1,6 @@
 //! Layered configuration: defaults → `<config_dir>/config.toml` → `FANFARR_*` environment.
 
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
 
 use figment::Figment;
@@ -30,6 +30,26 @@ pub(crate) struct Config {
     pub(crate) log_format: LogFormat,
     /// `tracing` filter directive, e.g. `info,fanfarr_db=debug`.
     pub(crate) log_level: String,
+    /// MusicBrainz base URL; set to a self-hosted mirror to lift the 1 req/s limit.
+    pub(crate) musicbrainz_url: Option<String>,
+    /// Cover Art Archive base URL; defaults to the public service.
+    pub(crate) coverart_url: Option<String>,
+    /// Contact URL or e-mail sent in the MusicBrainz `User-Agent`.
+    pub(crate) musicbrainz_contact: String,
+    /// `required`, `disabled_for_local_addresses` or `external`.
+    pub(crate) auth_mode: fanfarr_api::AuthMode,
+    /// User header trusted in `external` mode.
+    pub(crate) auth_header: String,
+    /// Reverse proxies allowed to set `auth_header`.
+    pub(crate) trusted_proxies: Vec<IpAddr>,
+    /// `yt-dlp` executable; a self-updated copy in `<config_dir>/bin` wins when present.
+    pub(crate) ytdlp_path: PathBuf,
+    /// Where yt-dlp downloads go before import (same filesystem as the library for moves).
+    pub(crate) download_dir: PathBuf,
+    /// Release asset for yt-dlp self-updates; empty disables them.
+    pub(crate) ytdlp_update_url: String,
+    /// Chromaprint `fpcalc` executable.
+    pub(crate) fpcalc_path: PathBuf,
 }
 
 impl Default for Config {
@@ -40,7 +60,28 @@ impl Default for Config {
             database_url: None,
             log_format: LogFormat::Auto,
             log_level: "info".to_owned(),
+            musicbrainz_url: None,
+            coverart_url: None,
+            musicbrainz_contact: "https://github.com/OWNER/fanfarr-backend".to_owned(),
+            auth_mode: fanfarr_api::AuthMode::Required,
+            auth_header: "Remote-User".to_owned(),
+            trusted_proxies: Vec::new(),
+            ytdlp_path: PathBuf::from("yt-dlp"),
+            download_dir: PathBuf::from("/data/downloads"),
+            ytdlp_update_url: default_ytdlp_update_url().to_owned(),
+            fpcalc_path: PathBuf::from("fpcalc"),
         }
+    }
+}
+
+/// The standalone yt-dlp build for this platform (Linux images only; elsewhere use your own).
+const fn default_ytdlp_update_url() -> &'static str {
+    if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+        "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux"
+    } else if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
+        "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux_aarch64"
+    } else {
+        ""
     }
 }
 
@@ -63,6 +104,16 @@ impl Config {
         self.database_url
             .clone()
             .unwrap_or_else(|| format!("sqlite://{}", self.config_dir.join("fanfarr.db").display()))
+    }
+
+    /// The yt-dlp binary to run: an updated copy under `config_dir/bin` if one exists.
+    pub(crate) fn ytdlp(&self) -> PathBuf {
+        let updated = self.config_dir.join("bin").join("yt-dlp");
+        if updated.is_file() {
+            updated
+        } else {
+            self.ytdlp_path.clone()
+        }
     }
 }
 

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "fanfarr",
-    "description": "On-demand music acquisition and library manager.",
+    "description": "On-demand music acquisition and library manager.\n\nAuthenticate with the session cookie from `/auth/login` or an `X-Api-Key` header.",
     "license": {
       "name": "GPL-3.0-or-later",
       "identifier": "GPL-3.0-or-later"
@@ -10,6 +10,445 @@
     "version": "v1"
   },
   "paths": {
+    "/api/v1/albums/{mbid}/editions": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "All editions of an album, for the edition picker.",
+        "operationId": "getAlbumEditions",
+        "parameters": [
+          {
+            "name": "mbid",
+            "in": "path",
+            "description": "Release group MBID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Edition"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artists/{mbid}/albums": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "An artist's albums and EPs, newest first.",
+        "operationId": "getArtistAlbums",
+        "parameters": [
+          {
+            "name": "mbid",
+            "in": "path",
+            "description": "Artist MBID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AlbumResult"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/api-key": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "The API key for scripts and integrations (`X-Api-Key` header).",
+        "operationId": "getApiKey",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKey"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Replace the API key; the old one stops working immediately.",
+        "operationId": "regenerateApiKey",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKey"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sign in with username and password; sets the session cookie.",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credentials"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "End the current session.",
+        "operationId": "logout",
+        "responses": {
+          "204": {}
+        }
+      }
+    },
+    "/api/v1/auth/setup": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Create the admin account. Only allowed while no user exists.",
+        "operationId": "setupAdmin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credentials"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Admin created and signed in"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/status": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Whether setup is needed and who is signed in.",
+        "operationId": "getAuthStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/blocklist": {
+      "get": {
+        "tags": [
+          "downloads"
+        ],
+        "operationId": "listBlocklist",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BlocklistEntry"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/blocklist/{id}": {
+      "delete": {
+        "tags": [
+          "downloads"
+        ],
+        "operationId": "deleteBlocklistEntry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/downloads": {
+      "get": {
+        "tags": [
+          "downloads"
+        ],
+        "operationId": "listDownloads",
+        "parameters": [
+          {
+            "name": "active",
+            "in": "query",
+            "description": "Only downloads still in progress (queued, downloading, paused, completed, importing).",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "request_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DownloadOut"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/downloads/{id}": {
+      "delete": {
+        "tags": [
+          "downloads"
+        ],
+        "operationId": "removeDownload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "blocklist",
+            "in": "query",
+            "description": "Never grab this release again, and search for another one.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/downloads/{id}/pause": {
+      "post": {
+        "tags": [
+          "downloads"
+        ],
+        "operationId": "pauseDownload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/downloads/{id}/resume": {
+      "post": {
+        "tags": [
+          "downloads"
+        ],
+        "operationId": "resumeDownload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Live updates. Each message's `event` is the payload's `type`; on `lagged` the client should\nrefetch everything it shows.",
+        "operationId": "streamEvents",
+        "responses": {
+          "200": {
+            "description": "text/event-stream of Event messages",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/Event"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -39,6 +478,1024 @@
         }
       }
     },
+    "/api/v1/history": {
+      "get": {
+        "tags": [
+          "library"
+        ],
+        "operationId": "listHistory",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HistoryEntry"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/library/albums": {
+      "get": {
+        "tags": [
+          "library"
+        ],
+        "operationId": "listLibraryAlbums",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LibraryAlbum"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/library/albums/{mbid}": {
+      "get": {
+        "tags": [
+          "library"
+        ],
+        "operationId": "getLibraryAlbum",
+        "parameters": [
+          {
+            "name": "mbid",
+            "in": "path",
+            "description": "Release MBID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryAlbumDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/library/rename": {
+      "get": {
+        "tags": [
+          "library"
+        ],
+        "operationId": "previewRename",
+        "responses": {
+          "200": {
+            "description": "Files whose path differs from the naming template",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RenameItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "library"
+        ],
+        "operationId": "applyRename",
+        "responses": {
+          "202": {}
+        }
+      }
+    },
+    "/api/v1/library/roots": {
+      "get": {
+        "tags": [
+          "library"
+        ],
+        "operationId": "listRootFolders",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RootFolder"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "library"
+        ],
+        "operationId": "addRootFolder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRootFolder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RootFolder"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/library/roots/{id}": {
+      "delete": {
+        "tags": [
+          "library"
+        ],
+        "operationId": "deleteRootFolder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/library/scan": {
+      "post": {
+        "tags": [
+          "library"
+        ],
+        "operationId": "scanLibrary",
+        "responses": {
+          "202": {}
+        }
+      }
+    },
+    "/api/v1/library/unmatched": {
+      "get": {
+        "tags": [
+          "library"
+        ],
+        "operationId": "listUnmatchedFiles",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LibraryFile"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/providers": {
+      "get": {
+        "tags": [
+          "providers"
+        ],
+        "operationId": "listProviders",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Provider"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "providers"
+        ],
+        "operationId": "createProvider",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Provider"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/providers/test": {
+      "post": {
+        "tags": [
+          "providers"
+        ],
+        "operationId": "testProvider",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/providers/{id}": {
+      "put": {
+        "tags": [
+          "providers"
+        ],
+        "operationId": "updateProvider",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Provider"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "providers"
+        ],
+        "operationId": "deleteProvider",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/requests": {
+      "get": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Requests, newest first.",
+        "operationId": "listRequests",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Filter by status.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size (default 50, max 200).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RequestSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Request an album or a track.",
+        "operationId": "createRequest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/requests/{id}": {
+      "get": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "A request with its edition, tracks and history.",
+        "operationId": "getRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Delete a request. Library files are kept.",
+        "operationId": "deleteRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/requests/{id}/candidates": {
+      "get": {
+        "tags": [
+          "requests"
+        ],
+        "operationId": "listCandidates",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CandidateOut"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/requests/{id}/candidates/{candidate_id}/grab": {
+      "post": {
+        "tags": [
+          "requests"
+        ],
+        "operationId": "grabCandidate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "candidate_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Grabbed"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/requests/{id}/edition": {
+      "put": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Pin a specific edition; the tracklist is re-resolved.",
+        "operationId": "chooseEdition",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseEdition"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/requests/{id}/search": {
+      "post": {
+        "tags": [
+          "requests"
+        ],
+        "operationId": "searchRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "202": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Search MusicBrainz for artists, albums and tracks.",
+        "operationId": "search",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Free text.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "artist",
+                "album",
+                "track"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Results per category (1–50, default 15).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            }
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/library": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "operationId": "getLibrarySettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibrarySettingsBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "operationId": "putLibrarySettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibrarySettingsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibrarySettingsBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/quality": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "operationId": "getQualityProfile",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualityProfileBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "operationId": "putQualityProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QualityProfileBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualityProfileBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/backups": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "operationId": "listBackups",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Backup"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Results of the latest health check (empty: all good). Checks run every 15 minutes.",
+        "operationId": "listHealthIssues",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HealthIssue"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/jobs": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The 100 most recent background jobs.",
+        "operationId": "listJobs",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Job"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/system/status": {
       "get": {
         "tags": [
@@ -58,10 +1515,366 @@
           }
         }
       }
+    },
+    "/api/v1/system/tasks": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "operationId": "listTasks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Task"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/tasks/{name}": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Run a periodic task now.",
+        "operationId": "runTask",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Task name from `GET /system/tasks`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AlbumResult": {
+        "type": "object",
+        "required": [
+          "mbid",
+          "title",
+          "artist_credit",
+          "secondary_types",
+          "cover_url"
+        ],
+        "properties": {
+          "artist_credit": {
+            "type": "string"
+          },
+          "cover_url": {
+            "type": "string"
+          },
+          "mbid": {
+            "type": "string",
+            "description": "Release group MBID."
+          },
+          "primary_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "request_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Existing request for this album, if any."
+          },
+          "secondary_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "title": {
+            "type": "string"
+          },
+          "year": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ApiKey": {
+        "type": "object",
+        "required": [
+          "api_key"
+        ],
+        "properties": {
+          "api_key": {
+            "type": "string"
+          }
+        }
+      },
+      "ArtistResult": {
+        "type": "object",
+        "required": [
+          "mbid",
+          "name"
+        ],
+        "properties": {
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "disambiguation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mbid": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "AudioFormat": {
+        "type": "string",
+        "enum": [
+          "flac_24",
+          "flac",
+          "alac",
+          "mp3_v0",
+          "mp3_320",
+          "mp3",
+          "aac",
+          "opus",
+          "unknown"
+        ]
+      },
+      "AuthStatus": {
+        "type": "object",
+        "required": [
+          "setup_required",
+          "authenticated",
+          "mode"
+        ],
+        "properties": {
+          "authenticated": {
+            "type": "boolean"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "setup_required": {
+            "type": "boolean",
+            "description": "No admin exists yet: show the setup wizard."
+          },
+          "username": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Backup": {
+        "type": "object",
+        "description": "A database backup in `<config>/backups`.",
+        "required": [
+          "name",
+          "size_bytes"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "BlocklistEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "title",
+          "reason",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "CandidateOut": {
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "title",
+          "url",
+          "score",
+          "accepted",
+          "rejections"
+        ],
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "channel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "format": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rejections": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Why it was rejected, in words."
+          },
+          "score": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "seeders": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "size_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "source": {
+            "type": "string",
+            "description": "`torrent` or `youtube`."
+          },
+          "title": {
+            "type": "string"
+          },
+          "track_mbid": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Set for per-track (YouTube) candidates."
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "ChooseEdition": {
+        "type": "object",
+        "required": [
+          "release_mbid"
+        ],
+        "properties": {
+          "release_mbid": {
+            "type": "string"
+          }
+        }
+      },
+      "Created": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Credentials": {
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        }
+      },
       "DatabaseBackend": {
         "type": "string",
         "description": "Database backend in use.",
@@ -69,6 +1882,294 @@
           "sqlite",
           "postgres"
         ]
+      },
+      "DownloadOut": {
+        "type": "object",
+        "required": [
+          "id",
+          "request_id",
+          "request_title",
+          "artist_credit",
+          "client",
+          "title",
+          "status",
+          "progress",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "artist_credit": {
+            "type": "string"
+          },
+          "client": {
+            "type": "string",
+            "description": "`qbittorrent` or `ytdlp`."
+          },
+          "created_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "progress": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Percent."
+          },
+          "request_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "request_title": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "description": "`queued`, `downloading`, `paused`, `completed`, `importing`, `imported` or `failed`."
+          },
+          "title": {
+            "type": "string"
+          },
+          "track_mbid": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Edition": {
+        "type": "object",
+        "description": "One edition (MusicBrainz release) of an album.",
+        "required": [
+          "mbid",
+          "title",
+          "formats",
+          "track_count"
+        ],
+        "properties": {
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mbid": {
+            "type": "string"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "track_count": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "EditionInfo": {
+        "type": "object",
+        "required": [
+          "mbid",
+          "title",
+          "formats",
+          "track_count",
+          "disc_count"
+        ],
+        "properties": {
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "disc_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "formats": {
+            "type": "string"
+          },
+          "mbid": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "track_count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Event": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "A request or its tracks changed; refetch it.",
+            "required": [
+              "request_id",
+              "status",
+              "type"
+            ],
+            "properties": {
+              "request_id": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "status": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "request_updated"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A request was removed.",
+            "required": [
+              "request_id",
+              "type"
+            ],
+            "properties": {
+              "request_id": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "request_deleted"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Download progress or state changed.",
+            "required": [
+              "download_id",
+              "request_id",
+              "status",
+              "progress",
+              "type"
+            ],
+            "properties": {
+              "download_id": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "progress": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Percent (0–100)."
+              },
+              "request_id": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "status": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "download_updated"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Library files changed (import, scan, rename).",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "library_updated"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Health check results changed.",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "health_updated"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "A change the UI should react to. Sent as one SSE message; `type` is the SSE event name."
+      },
+      "Grabbed": {
+        "type": "object",
+        "required": [
+          "download_id"
+        ],
+        "properties": {
+          "download_id": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
       },
       "Health": {
         "type": "object",
@@ -82,12 +2183,741 @@
           }
         }
       },
+      "HealthIssue": {
+        "type": "object",
+        "description": "A failed health check.",
+        "required": [
+          "source",
+          "severity",
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/IssueSeverity"
+          },
+          "source": {
+            "type": "string",
+            "description": "`root_folder`, `disk_space`, `hardlinks`, `indexer`, `download_client`, `notifier`,\n`ytdlp` or `musicbrainz`."
+          }
+        }
+      },
       "HealthState": {
         "type": "string",
         "enum": [
           "ok",
           "unavailable"
         ]
+      },
+      "HistoryEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "event",
+          "message",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "event": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "message": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "IssueSeverity": {
+        "type": "string",
+        "enum": [
+          "warning",
+          "error"
+        ]
+      },
+      "Job": {
+        "type": "object",
+        "description": "A queued, running or finished background job.",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "attempts",
+          "run_at",
+          "updated_at"
+        ],
+        "properties": {
+          "attempts": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "run_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "LibraryAlbum": {
+        "type": "object",
+        "required": [
+          "release_mbid",
+          "release_group_mbid",
+          "title",
+          "artist_credit",
+          "track_count",
+          "file_count",
+          "size_bytes",
+          "cover_url"
+        ],
+        "properties": {
+          "artist_credit": {
+            "type": "string"
+          },
+          "cover_url": {
+            "type": "string"
+          },
+          "file_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "release_group_mbid": {
+            "type": "string"
+          },
+          "release_mbid": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "track_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "year": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "LibraryAlbumDetail": {
+        "type": "object",
+        "required": [
+          "release_mbid",
+          "title",
+          "artist_credit",
+          "formats",
+          "cover_url",
+          "tracks"
+        ],
+        "properties": {
+          "artist_credit": {
+            "type": "string"
+          },
+          "cover_url": {
+            "type": "string"
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formats": {
+            "type": "string"
+          },
+          "release_mbid": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryTrack"
+            }
+          }
+        }
+      },
+      "LibraryFile": {
+        "type": "object",
+        "required": [
+          "id",
+          "path",
+          "relative_path",
+          "format",
+          "size_bytes"
+        ],
+        "properties": {
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "format": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "path": {
+            "type": "string",
+            "description": "Absolute path as the backend sees it."
+          },
+          "relative_path": {
+            "type": "string",
+            "description": "Path inside its library root folder."
+          },
+          "size_bytes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "LibrarySettingsBody": {
+        "type": "object",
+        "required": [
+          "template",
+          "retag",
+          "acoustid_api_key"
+        ],
+        "properties": {
+          "acoustid_api_key": {
+            "type": "string",
+            "description": "AcoustID application key for the fingerprint fallback; masked on read, empty disables."
+          },
+          "example": {
+            "type": "string",
+            "description": "Example path rendered from `template` (read-only)."
+          },
+          "retag": {
+            "type": "boolean",
+            "description": "Rewrite tags on import (torrent files are then copied rather than hardlinked)."
+          },
+          "template": {
+            "type": "string",
+            "description": "Naming template; tokens: `{album_artist}`, `{artist}`, `{album}`, `{year}`, `{title}`,\n`{track}`, `{track:02}`, `{disc}`, `{disc:02}`, `{disc_prefix}`, `{release_type}`."
+          }
+        }
+      },
+      "LibraryTrack": {
+        "type": "object",
+        "required": [
+          "track_mbid",
+          "disc",
+          "position",
+          "title",
+          "artist_credit"
+        ],
+        "properties": {
+          "artist_credit": {
+            "type": "string"
+          },
+          "disc": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "file": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LibraryFile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "length_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "track_mbid": {
+            "type": "string"
+          }
+        }
+      },
+      "NewRequest": {
+        "type": "object",
+        "required": [
+          "kind",
+          "mbid",
+          "title",
+          "artist_credit"
+        ],
+        "properties": {
+          "artist_credit": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RequestKind"
+          },
+          "mbid": {
+            "type": "string",
+            "description": "Release group MBID (album) or recording MBID (track)."
+          },
+          "title": {
+            "type": "string",
+            "description": "Display title until MusicBrainz data is resolved."
+          }
+        }
+      },
+      "NewRootFolder": {
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Absolute path as the fanfarr container sees it, e.g. `/data/media/music`."
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "description": "RFC 9457-style problem details returned for every error.",
+        "required": [
+          "status",
+          "title"
+        ],
+        "properties": {
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Human-readable explanation."
+          },
+          "id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Related resource id (e.g. the existing request on a duplicate)."
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "description": "HTTP status code.",
+            "minimum": 0
+          },
+          "title": {
+            "type": "string",
+            "description": "Short, stable summary."
+          }
+        }
+      },
+      "Provider": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "implementation",
+          "name",
+          "enabled",
+          "priority",
+          "settings"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "implementation": {
+            "type": "string",
+            "description": "`torznab`, `youtube`, `qbittorrent`, `webhook`, `jellyfin`, `plex` or `navidrome`."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProviderKind"
+          },
+          "name": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Lower runs first."
+          },
+          "settings": {
+            "type": "object",
+            "description": "Implementation settings; secrets are masked.",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ProviderBody": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "settings"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProviderKind"
+          },
+          "name": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "settings": {
+            "type": "object",
+            "description": "Tagged by `implementation`: `{\"implementation\": \"torznab\", \"url\": …, \"api_key\": …}`,\n`{\"implementation\": \"youtube\"}` or `{\"implementation\": \"qbittorrent\", \"url\": …, …}`.",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ProviderKind": {
+        "type": "string",
+        "enum": [
+          "indexer",
+          "download_client",
+          "notifier"
+        ]
+      },
+      "QualityProfileBody": {
+        "type": "object",
+        "required": [
+          "formats",
+          "allow_youtube",
+          "min_seeders",
+          "auto_grab_threshold"
+        ],
+        "properties": {
+          "allow_youtube": {
+            "type": "boolean",
+            "description": "Fall back to YouTube for tracks torrents cannot provide."
+          },
+          "auto_grab_threshold": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Candidates scoring at least this (0–100) are grabbed without review.",
+            "minimum": 0
+          },
+          "formats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AudioFormat"
+            },
+            "description": "Acceptable formats, best first; anything else is rejected."
+          },
+          "min_seeders": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "RenameItem": {
+        "type": "object",
+        "required": [
+          "file_id",
+          "from",
+          "to"
+        ],
+        "properties": {
+          "file_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "RequestDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RequestSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "tracks",
+              "history"
+            ],
+            "properties": {
+              "edition": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/EditionInfo"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "history": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/HistoryEntry"
+                }
+              },
+              "tracks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RequestTrack"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "RequestKind": {
+        "type": "string",
+        "enum": [
+          "album",
+          "track"
+        ]
+      },
+      "RequestSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "artist_credit",
+          "status",
+          "edition_locked",
+          "tracks_total",
+          "tracks_imported",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "artist_credit": {
+            "type": "string"
+          },
+          "cover_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "edition_locked": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RequestKind"
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "release_group_mbid": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "release_mbid": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "`resolving`, `wanted`, `searching`, `needs_review`, `downloading`, `importing`, `partial`,\n`imported` or `failed`."
+          },
+          "title": {
+            "type": "string"
+          },
+          "tracks_imported": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tracks_total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updated_at": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RequestTrack": {
+        "type": "object",
+        "required": [
+          "track_mbid",
+          "recording_mbid",
+          "disc",
+          "position",
+          "title",
+          "artist_credit",
+          "status"
+        ],
+        "properties": {
+          "artist_credit": {
+            "type": "string"
+          },
+          "disc": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "length_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recording_mbid": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "track_mbid": {
+            "type": "string"
+          }
+        }
+      },
+      "RootFolder": {
+        "type": "object",
+        "required": [
+          "id",
+          "path",
+          "accessible"
+        ],
+        "properties": {
+          "accessible": {
+            "type": "boolean",
+            "description": "Whether the path exists and is a directory right now."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "path": {
+            "type": "string"
+          }
+        }
+      },
+      "SearchResults": {
+        "type": "object",
+        "required": [
+          "artists",
+          "albums",
+          "tracks"
+        ],
+        "properties": {
+          "albums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlbumResult"
+            }
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistResult"
+            }
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackResult"
+            }
+          }
+        }
       },
       "SystemStatus": {
         "type": "object",
@@ -110,13 +2940,136 @@
             "description": "Application version (semantic versioning)."
           }
         }
+      },
+      "Task": {
+        "type": "object",
+        "description": "A periodic task.",
+        "required": [
+          "name",
+          "interval_ms"
+        ],
+        "properties": {
+          "interval_ms": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "last_run_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Unix ms of the last scheduled run; absent if never."
+          },
+          "name": {
+            "type": "string",
+            "description": "Job kind, also the id used to run it now."
+          }
+        }
+      },
+      "TestBody": {
+        "type": "object",
+        "required": [
+          "kind",
+          "settings"
+        ],
+        "properties": {
+          "id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "When testing an existing provider, its id: masked secrets are taken from storage."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProviderKind"
+          },
+          "settings": {
+            "type": "object",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "TestResult": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "TrackResult": {
+        "type": "object",
+        "required": [
+          "mbid",
+          "title",
+          "artist_credit"
+        ],
+        "properties": {
+          "album": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "album_mbid": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "artist_credit": {
+            "type": "string"
+          },
+          "length_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "mbid": {
+            "type": "string",
+            "description": "Recording MBID."
+          },
+          "request_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
       }
     }
   },
   "tags": [
     {
       "name": "system",
-      "description": "Health and status"
+      "description": "Health, status, jobs and live events"
+    },
+    {
+      "name": "auth",
+      "description": "Setup, sessions and API key"
+    },
+    {
+      "name": "catalog",
+      "description": "MusicBrainz search and browsing"
+    },
+    {
+      "name": "requests",
+      "description": "Album and track requests"
     }
   ]
 }

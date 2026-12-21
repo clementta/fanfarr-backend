@@ -1,33 +1,30 @@
-#![allow(clippy::unwrap_used)] // panicking is the failure mode of a test helper
+#![allow(clippy::unwrap_used)]
 
-use axum::body::Body;
-use axum::http::{Request, StatusCode};
-use fanfarr_api::{AppState, router};
-use fanfarr_db::Database;
-use http_body_util::BodyExt;
-use serde_json::{Value, json};
-use tower::ServiceExt;
+mod common;
 
-async fn app() -> axum::Router {
-    let db = Database::connect("sqlite::memory:").await.unwrap();
-    db.migrate().await.unwrap();
-    router(AppState::new(db, "0.0.0-test"))
-}
+use axum::http::StatusCode;
+use common::TestApp;
+use serde_json::json;
 
-async fn get(path: &str) -> (StatusCode, Value) {
-    let response = app()
-        .await
-        .oneshot(Request::get(path).body(Body::empty()).unwrap())
-        .await
-        .unwrap();
-    let status = response.status();
-    let bytes = response.into_body().collect().await.unwrap().to_bytes();
-    (status, serde_json::from_slice(&bytes).unwrap())
+#[tokio::test]
+async fn health_and_openapi_are_public() {
+    let app = TestApp::new().await;
+    let (status, body) = app.get("/api/v1/health").await;
+    assert_eq!((status, body), (StatusCode::OK, json!({"status": "ok"})));
+    let (status, body) = app.get("/api/v1/openapi.json").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body["paths"]["/api/v1/system/status"].is_object());
 }
 
 #[tokio::test]
-async fn status_reports_versions_and_backend() {
-    let (status, body) = get("/api/v1/system/status").await;
+async fn status_requires_auth() {
+    let app = TestApp::new().await;
+    assert_eq!(
+        app.get("/api/v1/system/status").await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    let app = app.signed_in().await;
+    let (status, body) = app.get("/api/v1/system/status").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         body,
@@ -36,15 +33,37 @@ async fn status_reports_versions_and_backend() {
 }
 
 #[tokio::test]
-async fn health_is_ok_with_a_live_database() {
-    let (status, body) = get("/api/v1/health").await;
-    assert_eq!(status, StatusCode::OK);
-    assert_eq!(body, json!({"status": "ok"}));
-}
-
-#[tokio::test]
-async fn serves_openapi_document() {
-    let (status, body) = get("/api/v1/openapi.json").await;
-    assert_eq!(status, StatusCode::OK);
-    assert!(body["paths"]["/api/v1/system/status"].is_object());
+async fn maintenance_endpoints() {
+    let app = common::TestApp::new()
+        .await
+        .signed_in()
+        .await
+        .with_workers()
+        .await;
+    let (_, tasks) = app.get("/api/v1/system/tasks").await;
+    let names: Vec<&str> = tasks
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap())
+        .collect();
+    assert!(names.contains(&"backup") && names.contains(&"health_check"));
+    assert_eq!(
+        app.call("POST", "/api/v1/system/tasks/nope", None).await.0,
+        axum::http::StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        app.call("POST", "/api/v1/system/tasks/health_check", None)
+            .await
+            .0,
+        axum::http::StatusCode::ACCEPTED
+    );
+    app.wait_for("/api/v1/system/health", |issues| {
+        issues
+            .as_array()
+            .is_some_and(|a| a.iter().any(|i| i["source"] == "root_folder"))
+    })
+    .await;
+    let (_, backups) = app.get("/api/v1/system/backups").await;
+    assert!(backups.is_array());
 }

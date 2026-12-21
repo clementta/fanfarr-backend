@@ -1,6 +1,6 @@
 [package]
 name = "fanfarr-library"
-description = "Import pipeline: matching, tagging, placement, naming, scan"
+description = "Library IO: reading and writing tags, placing files, fingerprinting"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,3 +10,16 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+fanfarr-domain.workspace = true
+lofty.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+fake-providers.workspace = true
+tempfile.workspace = true

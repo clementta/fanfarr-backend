@@ -5,6 +5,15 @@
 
 mod bind;
 mod error;
+mod exec;
+pub mod repo_acquisition;
+pub mod repo_auth;
+pub mod repo_catalog;
+pub mod repo_history;
+pub mod repo_jobs;
+pub mod repo_library;
+pub mod repo_requests;
+pub mod schema;
 mod settings;
 
 use std::str::FromStr;
@@ -16,6 +25,7 @@ use sqlx::sqlite::{
 };
 
 pub use error::DbError;
+pub use exec::{Conn, Row, Scalar, Tx};
 pub use settings::SettingsRepo;
 
 static SQLITE_MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("../../migrations/sqlite");
@@ -126,6 +136,26 @@ impl Database {
         Ok(())
     }
 
+    /// Write a consistent copy of the database to `path` (SQLite `VACUUM INTO`).
+    ///
+    /// # Errors
+    ///
+    /// [`DbError::Unsupported`] on Postgres (use `pg_dump`), or a database error.
+    pub async fn backup_to(&self, path: &std::path::Path) -> Result<(), DbError> {
+        match self {
+            Self::Sqlite { writer, .. } => {
+                sqlx::query("VACUUM INTO ?")
+                    .bind(path.to_string_lossy().into_owned())
+                    .execute(writer)
+                    .await?;
+                Ok(())
+            }
+            Self::Postgres(_) => Err(DbError::Unsupported(
+                "backups of Postgres are done with pg_dump",
+            )),
+        }
+    }
+
     pub fn settings(&self) -> SettingsRepo<'_> {
         SettingsRepo::new(self)
     }
@@ -142,7 +172,7 @@ impl Database {
 }
 
 /// Current time as Unix milliseconds, the portable timestamp representation.
-pub(crate) fn now_ms() -> i64 {
+pub fn now_ms() -> i64 {
     let elapsed = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default();

@@ -24,10 +24,11 @@ where
     let mut args = A::default();
     for value in values {
         let added = match value {
-            Value::Bool(v) => args.add(v),
+            // Booleans are stored as 0/1 integers on both backends (portable schema).
+            Value::Bool(v) => args.add(v.map(i64::from)),
             Value::TinyInt(v) => args.add(v.map(i32::from)),
             Value::SmallInt(v) => args.add(v.map(i32::from)),
-            Value::Int(v) => args.add(v),
+            Value::Int(v) => args.add(v.map(i64::from)),
             Value::BigInt(v) => args.add(v),
             Value::TinyUnsigned(v) => args.add(v.map(i32::from)),
             Value::SmallUnsigned(v) => args.add(v.map(i32::from)),
@@ -37,7 +38,12 @@ where
             Value::String(v) => args.add(v),
             Value::Char(v) => args.add(v.map(String::from)),
             Value::Bytes(v) => args.add(v),
-            Value::BigUnsigned(_) => return Err(DbError::UnsupportedValue("u64")),
+            // LIMIT/OFFSET arrive as u64; anything beyond i64::MAX is a bug.
+            Value::BigUnsigned(v) => args.add(
+                v.map(i64::try_from)
+                    .transpose()
+                    .map_err(|_| DbError::UnsupportedValue("u64 > i64::MAX"))?,
+            ),
             Value::Enum(_) => return Err(DbError::UnsupportedValue("enum")),
         };
         added.map_err(|e| DbError::Bind(e.to_string()))?;

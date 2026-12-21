@@ -26,6 +26,23 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     FANFARR_VERSION="${FANFARR_VERSION}" cargo build --release --locked -p fanfarr \
  && install -Dm755 target/release/fanfarr /out/fanfarr
 
+# ---- fake-providers: hermetic fakes for the frontend's e2e tests (not for production) -------
+FROM chef AS fake-builder
+COPY --from=planner /src/recipe.json recipe.json
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    cargo chef cook --release --locked --recipe-path recipe.json -p fake-providers
+COPY . .
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    cargo build --release --locked -p fake-providers \
+ && install -Dm755 target/release/fake-providers /out/fake-providers
+
+FROM debian:${DEBIAN_RELEASE}-slim AS fake-providers
+COPY --from=fake-builder /out/fake-providers /usr/local/bin/fake-providers
+ENV FAKE_PROVIDERS_BIND=0.0.0.0:8690
+EXPOSE 8690
+USER 65532:65532
+CMD ["fake-providers"]
+
 # ---- tools: pinned, checksum-verified yt-dlp ------------------------------------------------
 FROM debian:${DEBIAN_RELEASE}-slim AS tools
 ARG TARGETARCH

@@ -1,12 +1,32 @@
 [package]
 name = "fanfarr-jobs"
-description = "Database-backed job queue, workers and scheduler"
+description = "Database-backed job queue, workers, scheduler and the acquisition pipeline"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
+
+[dependencies]
+fanfarr-db.workspace = true
+fanfarr-domain.workspace = true
+fanfarr-library.workspace = true
+fanfarr-metadata.workspace = true
+fanfarr-providers.workspace = true
+fs4.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+utoipa.workspace = true
+
+[dev-dependencies]
+fake-providers.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true

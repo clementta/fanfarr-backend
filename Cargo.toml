@@ -15,17 +15,36 @@ publish = false
 fanfarr-db = { path = "crates/db" }
 fanfarr-api = { path = "crates/api" }
 
+fanfarr-domain = { path = "crates/domain" }
+fanfarr-metadata = { path = "crates/metadata" }
+fanfarr-providers = { path = "crates/providers" }
+fanfarr-library = { path = "crates/library" }
+fanfarr-jobs = { path = "crates/jobs" }
+fake-providers = { path = "crates/fake-providers" }
+
 # external
 axum = "0.8"
 figment = { version = "0.10", features = ["env", "toml"] }
+argon2 = "0.6"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+getrandom = "0.4"
+hex = "0.4"
 http-body-util = "0.1"
-sea-query = { version = "1", default-features = false, features = ["backend-sqlite", "backend-postgres", "derive"] }
+fs4 = "1"
+lofty = "0.26"
+md-5 = "0.11"
+quick-xml = "0.43"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "query", "form", "cookies", "stream"] }
+sea-query = { version = "1", default-features = false, features = ["backend-sqlite", "backend-postgres", "derive", "thread-safe"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.11"
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite", "postgres", "migrate", "macros", "tls-rustls"] }
 tempfile = "3"
 thiserror = "2"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "net", "io-util", "time"] }
+tokio-util = "0.7"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "net", "io-util", "time", "process", "fs", "sync"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
 tower = "0.5"
 tower-http = { version = "0.7", features = ["trace", "compression-full", "timeout"] }
 tracing = "0.1"
